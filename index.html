@@ -3,9 +3,342 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hello World</title>
+    <title>Model Comparison — Grok 4.6 vs Opus vs Sol</title>
+    <style>
+      :root {
+        --bg: #0f1117;
+        --surface: #1a1d27;
+        --border: #2a2f3d;
+        --text: #e8eaed;
+        --muted: #9aa0b0;
+        --grok: #f97316;
+        --opus: #a78bfa;
+        --sol: #34d399;
+        --accent: #60a5fa;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        min-height: 100vh;
+      }
+
+      .hero {
+        text-align: center;
+        padding: 3rem 1.5rem 2rem;
+        background: linear-gradient(180deg, #151822 0%, var(--bg) 100%);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .hero h1 {
+        font-size: clamp(1.75rem, 4vw, 2.5rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-bottom: 0.5rem;
+      }
+
+      .hero p {
+        color: var(--muted);
+        max-width: 540px;
+        margin: 0 auto;
+        font-size: 1.05rem;
+      }
+
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 2.5rem 1.5rem 4rem;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 2.5rem;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.5rem;
+        transition: transform 0.2s, border-color 0.2s;
+      }
+
+      .card:hover {
+        transform: translateY(-2px);
+      }
+
+      .card.grok { border-top: 3px solid var(--grok); }
+      .card.opus { border-top: 3px solid var(--opus); }
+      .card.sol  { border-top: 3px solid var(--sol); }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+
+      .badge {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .badge.grok { background: var(--grok); }
+      .badge.opus { background: var(--opus); }
+      .badge.sol  { background: var(--sol); }
+
+      .card h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+
+      .card .tagline {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+      }
+
+      .card ul {
+        list-style: none;
+        font-size: 0.92rem;
+      }
+
+      .card li {
+        padding: 0.35rem 0;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .card li:last-child {
+        border-bottom: none;
+      }
+
+      .card li span:first-child {
+        color: var(--muted);
+      }
+
+      .section-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: var(--accent);
+      }
+
+      .comparison-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        font-size: 0.92rem;
+      }
+
+      .comparison-table th,
+      .comparison-table td {
+        padding: 0.85rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .comparison-table thead {
+        background: #222633;
+      }
+
+      .comparison-table th {
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .comparison-table tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      .comparison-table tbody tr:hover {
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .comparison-table .model {
+        font-weight: 600;
+      }
+
+      .comparison-table .grok { color: var(--grok); }
+      .comparison-table .opus { color: var(--opus); }
+      .comparison-table .sol  { color: var(--sol); }
+
+      .rating {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+
+      .rating.high   { background: rgba(52, 211, 153, 0.15); color: var(--sol); }
+      .rating.medium { background: rgba(96, 165, 250, 0.15); color: var(--accent); }
+      .rating.fast   { background: rgba(249, 115, 22, 0.15); color: var(--grok); }
+
+      .verdict {
+        margin-top: 2.5rem;
+        padding: 1.5rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+
+      .verdict h3 {
+        font-size: 1rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .verdict p {
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      footer {
+        text-align: center;
+        padding: 1.5rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+        border-top: 1px solid var(--border);
+      }
+    </style>
   </head>
   <body>
-    <h1>Hello World</h1>
+    <header class="hero">
+      <h1>Hello World</h1>
+      <p>A quick comparison of three leading AI models available in Cursor: Grok 4.6, Claude Opus, and GPT Sol.</p>
+    </header>
+
+    <main>
+      <div class="cards">
+        <article class="card grok">
+          <div class="card-header">
+            <span class="badge grok"></span>
+            <h2>Grok 4.6</h2>
+          </div>
+          <p class="tagline">xAI's fast, direct reasoning model</p>
+          <ul>
+            <li><span>Provider</span><span>xAI</span></li>
+            <li><span>Strength</span><span>Speed &amp; directness</span></li>
+            <li><span>Best for</span><span>Rapid iteration</span></li>
+            <li><span>Thinking</span><span>High / High-Fast</span></li>
+          </ul>
+        </article>
+
+        <article class="card opus">
+          <div class="card-header">
+            <span class="badge opus"></span>
+            <h2>Claude Opus</h2>
+          </div>
+          <p class="tagline">Anthropic's deepest reasoning flagship</p>
+          <ul>
+            <li><span>Provider</span><span>Anthropic</span></li>
+            <li><span>Strength</span><span>Deep analysis</span></li>
+            <li><span>Best for</span><span>Complex architecture</span></li>
+            <li><span>Thinking</span><span>Extended reasoning</span></li>
+          </ul>
+        </article>
+
+        <article class="card sol">
+          <div class="card-header">
+            <span class="badge sol"></span>
+            <h2>GPT Sol</h2>
+          </div>
+          <p class="tagline">OpenAI's balanced coding workhorse</p>
+          <ul>
+            <li><span>Provider</span><span>OpenAI</span></li>
+            <li><span>Strength</span><span>Code generation</span></li>
+            <li><span>Best for</span><span>Day-to-day dev tasks</span></li>
+            <li><span>Thinking</span><span>High / XHigh</span></li>
+          </ul>
+        </article>
+      </div>
+
+      <h2 class="section-title">Side-by-Side Comparison</h2>
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Grok 4.6</th>
+            <th>Claude Opus</th>
+            <th>GPT Sol</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Response speed</td>
+            <td><span class="rating fast">Fastest</span></td>
+            <td><span class="rating medium">Moderate</span></td>
+            <td><span class="rating medium">Moderate</span></td>
+          </tr>
+          <tr>
+            <td>Reasoning depth</td>
+            <td><span class="rating medium">Good</span></td>
+            <td><span class="rating high">Deepest</span></td>
+            <td><span class="rating high">Strong</span></td>
+          </tr>
+          <tr>
+            <td>Code quality</td>
+            <td><span class="rating medium">Solid</span></td>
+            <td><span class="rating high">Excellent</span></td>
+            <td><span class="rating high">Excellent</span></td>
+          </tr>
+          <tr>
+            <td>Instruction following</td>
+            <td><span class="rating medium">Direct</span></td>
+            <td><span class="rating high">Precise</span></td>
+            <td><span class="rating high">Reliable</span></td>
+          </tr>
+          <tr>
+            <td>Large refactors</td>
+            <td><span class="rating medium">Capable</span></td>
+            <td><span class="rating high">Best-in-class</span></td>
+            <td><span class="rating high">Strong</span></td>
+          </tr>
+          <tr>
+            <td>Quick fixes &amp; snippets</td>
+            <td><span class="rating fast">Ideal</span></td>
+            <td><span class="rating medium">Overkill</span></td>
+            <td><span class="rating high">Great fit</span></td>
+          </tr>
+          <tr>
+            <td>Cost efficiency</td>
+            <td><span class="rating fast">High</span></td>
+            <td><span class="rating medium">Premium</span></td>
+            <td><span class="rating medium">Balanced</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="verdict">
+        <h3>When to use which</h3>
+        <p>
+          Reach for <strong style="color: var(--grok)">Grok 4.6</strong> when you need fast answers and tight feedback loops.
+          Choose <strong style="color: var(--opus)">Claude Opus</strong> for the hardest problems — multi-file refactors, system design, and tasks that reward extended thinking.
+          Use <strong style="color: var(--sol)">GPT Sol</strong> as your daily driver for coding tasks where you want strong output without the premium cost of a flagship reasoning model.
+        </p>
+      </div>
+    </main>
+
+    <footer>Cursor Hackathon Demo &mdash; Model Comparison</footer>
   </body>
 </html>
